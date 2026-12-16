@@ -9,8 +9,9 @@ import { Server } from './entities/server.entity';
 @Injectable()
 export class ServersService {
   constructor(@InjectRepository(Server) private readonly servers: Repository<Server>) {}
-
-  async create(dto: CreateServerDto) {
+//Repository<Server> gives you save, find, findOne, exists, remove, createQueryBuilder, and so on, for this one table.
+  
+async create(dto: CreateServerDto) {
     await this.assertNameFree(dto.name);
     return this.servers.save(this.servers.create(dto));
   }

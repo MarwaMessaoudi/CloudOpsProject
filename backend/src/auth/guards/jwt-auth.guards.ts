@@ -14,7 +14,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-    return super.canActivate(context);
+    if (isPublic) return true; // @Public() routes skip the check
+    return super.canActivate(context);// otherwise run the 'jwt' strategy
   }
 }
