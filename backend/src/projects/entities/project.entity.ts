@@ -1,5 +1,6 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Environment } from '../../environments/entities/environment.entity';
+import { Team } from '../../teams/entities/team.entity';
 
 @Entity('projects')
 export class Project {
@@ -14,6 +15,13 @@ export class Project {
 
   @Column({ type: 'varchar', nullable: true })
   client: string | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  teamId: string | null;
+
+  @ManyToOne(() => Team, (t) => t.projects, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'teamId' })
+  team: Team | null;
 
   @CreateDateColumn()
   createdAt: Date;
