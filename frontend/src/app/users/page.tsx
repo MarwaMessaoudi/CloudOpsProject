@@ -15,8 +15,7 @@ export default function UsersPage() {
   );
 
   return (
-    <CloudOpsShell>
-      <div className="co-content">
+<CloudOpsShell title="Users" roles={["ADMIN"]}>      <div className="co-content">
         <div className="co-page-heading">
           <div>
             <h1>Users Management</h1>

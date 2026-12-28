@@ -1,42 +1,34 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user, loading: authLoading, login, register } = useAuth();
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  // Already signed in: go straight to the dashboard
+  useEffect(() => {
+    if (!authLoading && user) router.replace("/dashboard");
+  }, [authLoading, user, router]);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:4000/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Identifiants incorrects.");
-      }
-
-      const token = data.accessToken || data.access_token || data.token;
-
-      if (!token) {
-        throw new Error("Token JWT manquant.");
-      }
-
-      sessionStorage.setItem("accessToken", token);
+      if (mode === "login") await login(email, password);
+      else await register({ email, password, firstName, lastName });
       router.replace("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur de connexion.");
@@ -94,13 +86,36 @@ export default function LoginPage() {
               <h1>CloudOps</h1>
             </div>
 
-            <div className="welcome-label">WELCOME BACK</div>
-            <h2>Sign in to your account</h2>
+            <div className="welcome-label">
+              {mode === "login" ? "WELCOME BACK" : "GET STARTED"}
+            </div>
+            <h2>{mode === "login" ? "Sign in to your account" : "Create your account"}</h2>
             <p className="form-description">
-              Welcome back! Please enter your details.
+              {mode === "login"
+                ? "Welcome back! Please enter your details."
+                : "New accounts get the Viewer role. An administrator can upgrade it."}
             </p>
 
-            <form onSubmit={handleLogin}>
+            <form onSubmit={handleSubmit}>
+              {mode === "register" && (
+                <>
+                  <label htmlFor="firstName">First name</label>
+                  <input
+                    id="firstName"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                  <label htmlFor="lastName">Last name</label>
+                  <input
+                    id="lastName"
+                    required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </>
+              )}
+
               <label htmlFor="email">Email address</label>
               <input
                 id="email"
@@ -121,7 +136,7 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   required
-                  autoComplete="current-password"
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -138,10 +153,28 @@ export default function LoginPage() {
               {error && <div className="login-error">{error}</div>}
 
               <button className="login-submit" type="submit" disabled={loading}>
-                {loading ? "Signing in..." : "Sign in"}
+                {loading
+                  ? "Please wait..."
+                  : mode === "login"
+                    ? "Sign in"
+                    : "Create account"}
                 {!loading && <span> →</span>}
               </button>
             </form>
+
+            <div className="login-switch-row">
+              {mode === "login" ? "No account yet? " : "Already registered? "}
+              <button
+                type="button"
+                className="login-switch"
+                onClick={() => {
+                  setMode(mode === "login" ? "register" : "login");
+                  setError("");
+                }}
+              >
+                {mode === "login" ? "Create one" : "Sign in"}
+              </button>
+            </div>
 
             <div className="secure-note">
               <span>🔒</span>
