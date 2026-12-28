@@ -4,7 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/all-exception.filter';
-
+import 'dotenv/config';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
