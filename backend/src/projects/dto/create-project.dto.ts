@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class CreateProjectDto {
   @ApiProperty({ example: 'Site vitrine Acme' })
@@ -13,4 +13,8 @@ export class CreateProjectDto {
   @ApiPropertyOptional({ example: 'Acme Corp' })
   @IsOptional() @IsString() @MaxLength(100)
   client?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, description: 'Assigned team (null to unassign)' })
+  @IsOptional() @IsUUID()
+  teamId?: string | null;
 }

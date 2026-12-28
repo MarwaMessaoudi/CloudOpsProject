@@ -6,7 +6,7 @@ import dataSource from './data-source';
 async function main() {
   await dataSource.initialize();
   const repo = dataSource.getRepository(User);
-  const password = await bcrypt.hash('Passw0rd!', 10);
+  const password = await bcrypt.hash(process.env.SEED_PASSWORD ?? 'Passw0rd!', 10);
 
   const seeds = [
     { email: 'admin@cloudops.com', firstName: 'Admin', lastName: 'Root', role: Role.ADMIN },
@@ -14,13 +14,16 @@ async function main() {
     { email: 'viewer@cloudops.com', firstName: 'View', lastName: 'Er', role: Role.VIEWER },
   ];
 
-  for (const s of seeds) {
-    if (!(await repo.findOneBy({ email: s.email }))) {
-      await repo.save(repo.create({ ...s, password }));
+  for (const seed of seeds) {
+    if (!(await repo.findOneBy({ email: seed.email }))) {
+      await repo.save(repo.create({ ...seed, password }));
     }
   }
   await dataSource.destroy();
   console.log('Seed done');
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

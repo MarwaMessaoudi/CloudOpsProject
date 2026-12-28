@@ -5,6 +5,8 @@ import { QueryUsersDto } from './dto/list-users.query';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { User } from './entities/user.entity';
 import { Role } from './enums/role.enum';
+import * as bcrypt from 'bcrypt';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class UsersService {
@@ -37,6 +39,24 @@ export class UsersService {
   async updateProfile(id: string, dto: UpdateProfileDto) {
     await this.users.update(id, dto);
     return this.findOne(id);
+  }
+
+    async changePassword(id: string, { currentPassword, newPassword }: ChangePasswordDto) {
+    // password is select:false, so it must be requested explicitly
+    const user = await this.users
+      .createQueryBuilder('u')
+      .addSelect('u.password')
+      .where('u.id = :id', { id })
+      .getOne();
+
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    // Clearing the refresh token hash forces a new login once the access token expires
+    await this.users.update(id, {
+      password: await bcrypt.hash(newPassword, 10),
+      refreshTokenHash: null,
+    });
   }
 
   async updateRole(targetId: string, role: Role, currentUserId: string) {
