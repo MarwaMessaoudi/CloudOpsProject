@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -23,6 +24,13 @@ export class UsersController {
   @ApiOperation({ summary: 'Update my profile (any role)' })
   updateMe(@CurrentUser('id') id: string, @Body() dto: UpdateProfileDto) {
     return this.users.updateProfile(id, dto);
+  }
+
+    @Patch('me/password')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Change my password (any role)' })
+  changePassword(@CurrentUser('id') id: string, @Body() dto: ChangePasswordDto) {
+    return this.users.changePassword(id, dto);
   }
 
   @Get()

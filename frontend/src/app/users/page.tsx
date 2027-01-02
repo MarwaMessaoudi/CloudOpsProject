@@ -99,7 +99,7 @@ export default function UsersPage() {
   }
 
   return (
-    <CloudOpsShell>
+    <CloudOpsShell title="Users" roles={["ADMIN"]}>
       <section className="co-page">
         <div className="co-page-heading">
           <div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -6,20 +5,25 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Cloud,
-  LayoutDashboard,
-  Users,
-  Server,
   Activity,
-  ShieldCheck,
+  Bell,
+  CircleUserRound,
+  FolderKanban,
+  LayoutDashboard,
   LogOut,
   Menu,
-  X,
-  Sun,
   Moon,
-  CircleUserRound,
+  Server,
+  ShieldCheck,
+  Sun,
+  Users,
+  X,
 } from "lucide-react";
-import { ApiError, apiFetch, type User } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useLive } from "@/lib/hooks";
+import { getSocket } from "@/lib/realtime";
+import type { Alert, Role } from "@/lib/types";
+import { Panel, useToast } from "./ui";
 
 function subscribeToTheme(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -38,113 +42,114 @@ function getServerThemeSnapshot() {
   return true;
 }
 
-type Props = {
-  children: ReactNode;
-};
+function subscribeToLive(onChange: () => void) {
+  const socket = getSocket();
+  socket.on("connect", onChange);
+  socket.on("disconnect", onChange);
+  return () => {
+    socket.off("connect", onChange);
+    socket.off("disconnect", onChange);
+  };
+}
+
+function getLiveSnapshot() {
+  return getSocket().connected;
+}
+
+function getServerLiveSnapshot() {
+  return false;
+}
 
 const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, adminOnly: false },
-  { label: "Users", href: "/users", icon: Users, adminOnly: true },
-  { label: "Infrastructure", href: "/infrastructure", icon: Server, adminOnly: false },
-  { label: "Monitoring", href: "/monitoring", icon: Activity, adminOnly: false },
-  { label: "Security", href: "/security", icon: ShieldCheck, adminOnly: false },
-  { label: "Profile", href: "/profile", icon: CircleUserRound, adminOnly: false },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Servers", href: "/servers", icon: Server },
+  { label: "Projects", href: "/projects", icon: FolderKanban },
+  { label: "Monitoring", href: "/monitoring", icon: Activity },
+  { label: "Infrastructure", href: "/infrastructure", icon: Server },
+  { label: "Alerts", href: "/alerts", icon: Bell },
+  { label: "Security", href: "/security", icon: ShieldCheck },
+  { label: "Users", href: "/users", icon: Users, roles: ["ADMIN"] as Role[] },
 ];
 
-export default function CloudOpsShell({ children }: Props) {
+export default function CloudOpsShell({
+  children,
+  title,
+  roles,
+}: {
+  children: ReactNode;
+  title?: string;
+  roles?: Role[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
-
-  const [authorized, setAuthorized] = useState(false);
+  const toast = useToast();
+  const { user, loading, logout, hasRole } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const dark = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
-  const [profile, setProfile] = useState<User | null>(null);
-  const [authError, setAuthError] = useState("");
+  const live = useSyncExternalStore(subscribeToLive, getLiveSnapshot, getServerLiveSnapshot);
 
   useEffect(() => {
-    const token = sessionStorage.getItem("accessToken");
+    if (!loading && !user) router.replace("/login");
+  }, [loading, user, router]);
 
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
-    apiFetch<User>("/users/me")
-      .then((user) => {
-        setProfile(user);
-        setAuthorized(true);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) {
-          sessionStorage.removeItem("accessToken");
-          router.replace("/login");
-          return;
-        }
-        setAuthError(error instanceof Error ? error.message : "Unable to load your profile.");
-      });
-  }, [router]);
+  useLive(
+    ["alert:created"],
+    (_event, alert: Alert) =>
+      toast(`${alert.severity}: ${alert.message} (${alert.server?.name ?? "server"})`, "warning"),
+    0,
+  );
 
   function toggleTheme() {
-    const next = !dark;
-    localStorage.setItem("cloudops-theme", next ? "dark" : "light");
+    localStorage.setItem("cloudops-theme", dark ? "light" : "dark");
     window.dispatchEvent(new Event("cloudops-theme-change"));
   }
 
-  function logout() {
-    sessionStorage.removeItem("accessToken");
-    router.replace("/login");
-  }
-
-  if (!authorized) {
+  if (loading || !user) {
     return (
       <main className="co-state">
-        <h1>{authError ? "Unable to load CloudOps" : "Loading CloudOps..."}</h1>
-        {authError ? (
-          <>
-            <p>{authError}</p>
-            <button className="co-button" onClick={() => window.location.reload()}>
-              Retry
-            </button>
-          </>
-        ) : (
-          <p>Checking your account...</p>
-        )}
+        <h1>Loading CloudOps...</h1>
+        <p>Checking your account...</p>
       </main>
     );
   }
 
-  const visibleNavigation = navigation.filter((item) => !item.adminOnly || profile?.role === "ADMIN");
+  const visibleNavigation = navigation.filter(
+    (item) => !item.roles || hasRole(...item.roles),
+  );
+  const allowed = !roles || hasRole(...roles);
+  const initial = (user.firstName?.[0] || user.email[0]).toUpperCase();
 
   return (
     <div className={`co-shell ${dark ? "dark" : "light"}`}>
-      {menuOpen && <button className="co-overlay" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && (
+        <button className="co-overlay" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />
+      )}
       <aside className={`co-sidebar ${menuOpen ? "open" : ""}`}>
         <div className="co-brand">
-          <Cloud size={27} />
+          <div className="co-brand-mark">C</div>
           <div>
             <span>CloudOps</span>
             <small>Control plane</small>
           </div>
-          <button className="co-mobile-close" onClick={() => setMenuOpen(false)}>
-            <X />
+          <button className="co-mobile-close" aria-label="Close navigation" onClick={() => setMenuOpen(false)}>
+            <X size={20} />
           </button>
         </div>
 
-        <p className="co-nav-label">MAIN MENU</p>
-
-        <nav className="co-nav">
+        <div className="co-nav-label">PLATFORM</div>
+        <nav className="co-nav" aria-label="Main navigation">
           {visibleNavigation.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
-
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`co-nav-link ${active ? "active" : ""}`}
                 onClick={() => setMenuOpen(false)}
+                className={`co-nav-link ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
               >
-                <Icon size={19} />
+                <Icon size={18} />
                 <span>{item.label}</span>
               </Link>
             );
@@ -152,51 +157,54 @@ export default function CloudOpsShell({ children }: Props) {
         </nav>
 
         <div className="co-sidebar-bottom">
-          <Link className="co-profile" href="/profile" onClick={() => setMenuOpen(false)}>
-            <div className="co-avatar">
-              {(profile?.firstName?.[0] || profile?.email?.[0] || "U").toUpperCase()}
-            </div>
+          <div className="co-live-status">
+            <span className={live ? "co-live-dot" : "co-live-dot offline"} />
             <div>
-              <strong>{profile?.firstName} {profile?.lastName}</strong>
-              <small>{profile?.email}</small>
-              {profile?.role && <span className={`co-role-chip role-${profile.role.toLowerCase()}`}>{profile.role}</span>}
+              <strong>Live updates</strong>
+              <small>{live ? "Connected" : "Reconnecting..."}</small>
+            </div>
+          </div>
+          <Link className="co-profile" href="/profile" onClick={() => setMenuOpen(false)}>
+            <div className="co-avatar">{initial}</div>
+            <div>
+              <strong>{user.firstName} {user.lastName}</strong>
+              <small>{user.email}</small>
+              <span className={`co-role-chip role-${user.role.toLowerCase()}`}>{user.role}</span>
             </div>
           </Link>
-
-          <button className="co-logout" onClick={logout}>
-            <LogOut size={18} />
-            Logout
+          <button className="co-logout" onClick={() => void logout()}>
+            <LogOut size={16} />
+            Sign out
           </button>
         </div>
       </aside>
 
       <main className="co-main">
         <header className="co-topbar">
-          <button
-            className="co-mobile-menu"
-            onClick={() => setMenuOpen(true)}
-          >
-            <Menu />
+          <button className="co-mobile-menu" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>
+            <Menu size={20} />
           </button>
-
           <div className="co-topbar-title">
-            <strong>Cloud Infrastructure Platform</strong>
-            <span><i /> Platform operational</span>
+            <strong>Cloud Infrastructure Platform{title ? ` / ${title}` : ""}</strong>
+            <span><i /> {live ? "Platform operational" : "Realtime connection offline"}</span>
           </div>
-
-          {profile?.role && (
-            <span className={`co-topbar-role role-${profile.role.toLowerCase()}`}>
-              {profile.role}
-            </span>
-          )}
-
-          <button className="co-theme-button" onClick={toggleTheme}>
+          <span className={`co-topbar-role role-${user.role.toLowerCase()}`}>{user.role}</span>
+          <Link className="co-profile-shortcut" href="/profile" aria-label="My profile">
+            <CircleUserRound size={18} />
+          </Link>
+          <button className="co-theme-button" onClick={toggleTheme} aria-label={`Switch to ${dark ? "light" : "dark"} mode`}>
             {dark ? <Sun size={18} /> : <Moon size={18} />}
             {dark ? "Light mode" : "Dark mode"}
           </button>
         </header>
 
-        {children}
+        <div className="cloud-content">
+          {allowed ? children : (
+            <Panel title="Access denied" subtitle="Your role does not allow access to this page.">
+              <p>Ask an administrator if you need access.</p>
+            </Panel>
+          )}
+        </div>
       </main>
     </div>
   );

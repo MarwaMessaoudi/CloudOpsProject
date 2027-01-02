@@ -6,7 +6,7 @@ import { CreateProjectDto } from './dto/create-project.dto';
 import { QueryProjectsDto } from './dto/query-projects.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectsService } from './projects.service';
-
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 @ApiTags('Projects')
 @ApiBearerAuth()
 @Controller('projects')
@@ -14,9 +14,9 @@ export class ProjectsController {
   constructor(private readonly projects: ProjectsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List projects with pagination and search (any role)' })
-  findAll(@Query() query: QueryProjectsDto) {
-    return this.projects.findAll(query);
+  @ApiOperation({ summary: 'List projects with pagination, search and filters (any role)' })
+  findAll(@Query() query: QueryProjectsDto, @CurrentUser('id') userId: string) {
+    return this.projects.findAll(query, userId);
   }
 
   @Get(':id')

@@ -68,6 +68,9 @@ export class AuthService {
     await this.users.update(userId, { refreshTokenHash: null });
   }
 
+    me(userId: string) {
+    return this.users.findOneByOrFail({ id: userId });
+  }
   // ---------- helpers ----------
 
   private async issueSession(user: User) {
