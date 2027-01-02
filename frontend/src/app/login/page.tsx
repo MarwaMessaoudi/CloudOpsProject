@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { API_URL } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,9 +19,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:4000/auth/login", {
+      const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
@@ -129,13 +131,14 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="show-password"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
 
-              {error && <div className="login-error">{error}</div>}
+              {error && <div className="login-error" role="alert">{error}</div>}
 
               <button className="login-submit" type="submit" disabled={loading}>
                 {loading ? "Signing in..." : "Sign in"}
@@ -158,11 +161,12 @@ export default function LoginPage() {
 
         body {
           margin: 0;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
         }
 
         .login-page {
           min-height: 100vh;
+          min-height: 100svh;
           display: grid;
           grid-template-columns: 1fr 1fr;
           background: #f4f7fc;
@@ -177,6 +181,32 @@ export default function LoginPage() {
           flex-direction: column;
           position: relative;
           overflow: hidden;
+          isolation: isolate;
+        }
+
+        .login-brand::before,
+        .login-brand::after {
+          content: "";
+          position: absolute;
+          z-index: -1;
+          border: 1px solid rgba(183, 213, 250, .12);
+          border-radius: 50%;
+          pointer-events: none;
+        }
+
+        .login-brand::before {
+          width: 520px;
+          height: 520px;
+          right: -210px;
+          top: 12%;
+          box-shadow: 0 0 0 45px rgba(183, 213, 250, .025), 0 0 0 90px rgba(183, 213, 250, .018);
+        }
+
+        .login-brand::after {
+          width: 300px;
+          height: 300px;
+          right: -100px;
+          top: 27%;
         }
 
         .brand-logo {
@@ -277,6 +307,9 @@ export default function LoginPage() {
           display: grid;
           place-items: center;
           padding: 40px;
+          background:
+            radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .9), transparent 60%),
+            #f4f7fc;
         }
 
         .login-card {
@@ -286,7 +319,7 @@ export default function LoginPage() {
           border: 1px solid #e7edf5;
           border-radius: 20px;
           padding: 42px;
-          box-shadow: 0 20px 60px #1b37600e;
+          box-shadow: 0 22px 65px rgba(28, 54, 91, .08), 0 2px 8px rgba(28, 54, 91, .035);
         }
 
         .mobile-brand {
@@ -339,6 +372,10 @@ export default function LoginPage() {
           box-shadow: 0 0 0 3px #3186e81c;
         }
 
+        .login-card input::placeholder {
+          color: #a0acbc;
+        }
+
         .password-field {
           position: relative;
         }
@@ -357,6 +394,12 @@ export default function LoginPage() {
           font-size: 12px;
           font-weight: bold;
           cursor: pointer;
+        }
+
+        .show-password:focus-visible,
+        .login-submit:focus-visible {
+          outline: 3px solid rgba(49, 134, 232, .35);
+          outline-offset: 3px;
         }
 
         .login-submit {
@@ -418,7 +461,9 @@ export default function LoginPage() {
 
           .login-form-side {
             min-height: 100vh;
-            padding: 25px;
+            min-height: 100svh;
+            align-content: center;
+            padding: 30px 24px;
           }
 
           .mobile-brand {
@@ -440,11 +485,39 @@ export default function LoginPage() {
 
         @media (max-width: 480px) {
           .login-card {
-            padding: 28px 22px;
+            max-width: 440px;
+            padding: 32px 26px;
           }
 
           .login-card h2 {
             font-size: 25px;
+            line-height: 1.2;
+          }
+        }
+
+        @media (max-height: 700px) {
+          .login-form-side {
+            align-content: start;
+            padding-top: 20px;
+            padding-bottom: 20px;
+          }
+
+          .login-card {
+            margin-block: 0;
+          }
+
+          .login-brand {
+            padding-top: 35px;
+            padding-bottom: 35px;
+          }
+
+          .brand-content {
+            padding-block: 28px;
+          }
+
+          .brand-features {
+            gap: 14px;
+            margin-top: 25px;
           }
         }
       `}</style>
